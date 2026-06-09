@@ -4,7 +4,7 @@ import { logAdminAction } from "@/lib/admin/audit";
 
 /**
  * POST /api/admin/talents/[id]/actions
- * Body : { action: "suspend" | "reactivate" | "reset_session" | "activate_manual" | "resend_email" | "delete_account" }
+ * Body : { action: "suspend" | "reactivate" | "reset_session" | "activate_manual" | "resend_email" | "downgrade_to_specialist" | "delete_account" }
  *
  *  - suspend         : account_status='suspended', clôt la session active
  *  - reactivate      : account_status='active'
@@ -28,7 +28,7 @@ export async function POST(request, { params }) {
   catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
 
   const action = body?.action;
-  const allowed = ["suspend", "reactivate", "reset_session", "activate_manual", "resend_email", "delete_account"];
+  const allowed = ["suspend", "reactivate", "reset_session", "activate_manual", "resend_email", "downgrade_to_specialist", "delete_account"];
   if (!allowed.includes(action)) {
     return NextResponse.json({ error: "action invalide" }, { status: 400 });
   }
@@ -43,7 +43,7 @@ export async function POST(request, { params }) {
 
   const { data: talent } = await service
     .from("inscriptions_talents")
-    .select("id, email, prenom, nom, telephone, doc_recto_path, doc_verso_path, selfie_path")
+    .select("id, email, prenom, nom, telephone, metier, doc_recto_path, doc_verso_path, selfie_path")
     .eq("id", params.id)
     .maybeSingle();
 
@@ -146,11 +146,18 @@ export async function POST(request, { params }) {
 
       const purge = { tests_deleted: 0, score_before: null, score_after: null };
 
-      // 1. UPDATE metier
-      await service
+      // 1. UPDATE metier (on vérifie l'erreur : sinon un blocage RLS/trigger
+      //    renverrait un faux succès sans rien changer)
+      const { error: metierErr } = await service
         .from("inscriptions_talents")
         .update({ metier: "specialist" })
         .eq("id", talent.id);
+      if (metierErr) {
+        return NextResponse.json(
+          { error: "Échec de la rétrogradation", detail: metierErr.message },
+          { status: 500 }
+        );
+      }
 
       // 2. DELETE tests engineer de la session (s'il y en a)
       if (session) {
