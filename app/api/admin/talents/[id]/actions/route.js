@@ -169,8 +169,20 @@ export async function POST(request, { params }) {
           .select("id");
         purge.tests_deleted = deletedTests?.length || 0;
 
-        // 3. Si session activée, recalcule le score
-        if (session.status === "activated") {
+        // 3. Met la session en cohérence avec un profil specialist (4 tests, index 0-3)
+        const sessionUpdate = {};
+
+        // 3a. Clamp du pointeur "test courant" dans la plage specialist (0-3)
+        //     — sinon il peut rester sur un test engineer supprimé (4-7).
+        if (typeof session.current_test_index === "number" && session.current_test_index > 3) {
+          sessionUpdate.current_test_index = 3;
+          purge.current_test_index_before = session.current_test_index;
+          purge.current_test_index_after = 3;
+        }
+
+        // 3b. Recalcule le score sur les 4 tests restants dès qu'un score existe
+        //     (session terminée OU activée) — sinon le score reste calculé sur 8.
+        if (session.status === "activated" || session.status === "completed") {
           purge.score_before = session.ai_native_score;
           const { data: remainingTests } = await service
             .from("test_results")
@@ -179,11 +191,20 @@ export async function POST(request, { params }) {
           const { calculateAiNativeScore } = await import("@/lib/evaluation/aiNativeScore");
           const newScore = calculateAiNativeScore(remainingTests || []);
           purge.score_after = newScore;
+          sessionUpdate.ai_native_score = newScore;
+        }
 
-          await service
+        if (Object.keys(sessionUpdate).length > 0) {
+          const { error: sessErr } = await service
             .from("evaluation_sessions")
-            .update({ ai_native_score: newScore })
+            .update(sessionUpdate)
             .eq("id", session.id);
+          if (sessErr) {
+            return NextResponse.json(
+              { error: "Rétrogradation partielle : échec MAJ session", detail: sessErr.message },
+              { status: 500 }
+            );
+          }
         }
       }
 
