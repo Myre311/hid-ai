@@ -62,9 +62,21 @@ export function LeadersTrustBar() {
 }
 
 /**
- * Bandeau horizontal scrollable manuellement (pas d'auto-scroll) : sur
- * téléphone, les pastilles sortent du cadre et doivent rester atteignables
- * au doigt.
+ * ⚠️ **Les pastilles PASSENT À LA LIGNE, elles ne défilent plus.**
+ * La rangée était un conteneur à défilement horizontal, hérité de l'époque
+ * où elle alignait cinq pastilles d'un seul mot. En leur ajoutant une
+ * seconde ligne — celle qui dit à qui appartient la certification — je les
+ * ai élargies, et sur un téléphone de 390 px « mTLS 1.3 » se retrouvait
+ * coupé au bord droit.
+ *
+ * ⚠️ **Et rien ne signalait qu'on pouvait faire défiler.** Les dégradés de
+ * bord censés le suggérer vont du fond vers le transparent : sur le fond
+ * noir du site, ils sont rigoureusement invisibles. Le lecteur ne voyait
+ * donc pas un contenu à faire glisser, il voyait un texte tronqué.
+ *
+ * Deux à trois pastilles par rangée tiennent sur deux lignes sans gêne : le
+ * retour à la ligne ne coupe jamais rien, à aucune largeur, et ne demande
+ * aucun geste.
  */
 function Rangee({ titre, items }) {
   return (
@@ -73,17 +85,10 @@ function Rangee({ titre, items }) {
         {titre}
       </p>
 
-      <div className="relative -mx-4 md:mx-0">
-        <div className="hid-trust-scroll flex gap-8 md:gap-14 overflow-x-auto pb-3 px-4 md:px-0 scroll-smooth snap-x snap-proximity [touch-action:pan-x]">
-          {items.map((i) => (
-            <Pastille key={i.name} name={i.name} detail={i.detail} />
-          ))}
-          {/* Spacer pour permettre le scroll complet jusqu'au dernier item */}
-          <div className="flex-shrink-0 w-4 md:w-0" aria-hidden="true" />
-        </div>
-
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-8 md:w-16 bg-gradient-to-r from-background to-transparent" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-8 md:w-16 bg-gradient-to-l from-background to-transparent" />
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4 md:gap-x-14">
+        {items.map((i) => (
+          <Pastille key={i.name} name={i.name} detail={i.detail} />
+        ))}
       </div>
     </div>
   );
@@ -93,7 +98,7 @@ function Pastille({ name, detail }) {
   return (
     <span
       aria-label={`${name} — ${detail}`}
-      className="snap-start inline-flex items-center gap-3 px-2 h-12 text-foreground/80 hover:text-foreground transition-colors duration-200 select-none whitespace-nowrap flex-shrink-0"
+      className="inline-flex items-center gap-3 h-12 text-foreground/80 select-none whitespace-nowrap"
     >
       <span
         aria-hidden="true"
