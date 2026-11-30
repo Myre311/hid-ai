@@ -20,16 +20,19 @@
  * s'appelle RODR depuis son renommage, et RODER5 a déjà été supprimé du site
  * Major Exchanges. Le laisser ici faisait vivre un nom enterré ailleurs.
  *
- * N'en reste donc qu'un, et c'est volontaire : mieux vaut une référence
- * vraie que neuf empruntées.
+ * ⚠️ **Major Exchanges a suivi, et la liste est donc VIDE.** Un logo seul,
+ * sans intitulé visible, n'apprend rien à un visiteur : il ne dit ni ce
+ * qu'est cette société, ni ce qui la lie à HID AI. Mieux vaut pas de
+ * bandeau du tout qu'un bandeau qui pose une question sans y répondre.
+ *
+ * ⚠️ **Le composant reste, et c'est délibéré.** La section disparaît d'elle-
+ * même tant que la liste est vide (`return null` ci-dessous) : le jour où
+ * une vraie référence arrive, il suffit d'ajouter une ligne ici — le
+ * bandeau revient, et le défilement avec, dès la quatrième. Supprimer le
+ * fichier obligerait à tout réécrire, et à repayer les écueils consignés
+ * au-dessus.
  */
-const PARTNERS = [
-  {
-    name: "Major Exchanges",
-    alt: "Major Exchanges",
-    src: "/images/partners/major-exchanges.png",
-  },
-];
+const PARTNERS = [];
 
 /**
  * ⚠️ **En dessous de ce seuil, le défilement s'arrête et les logos se
